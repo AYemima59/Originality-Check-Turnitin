@@ -46,9 +46,14 @@
                         </td>
                         <td>
                             @if($trx->proof_image)
-                                <a href="{{ asset('storage/' . $trx->proof_image) }}" target="_blank" class="row-action" style="font-size:12px;">
+                                @php
+                                    $imgSrc = str_starts_with($trx->proof_image, 'data:')
+                                        ? $trx->proof_image
+                                        : asset('storage/' . $trx->proof_image);
+                                @endphp
+                                <button type="button" onclick="openProofModal('{{ $imgSrc }}')" class="row-action" style="background:none; border:none; padding:0; cursor:pointer; font-size:12px; color:#087fbd; font-weight:600;">
                                     Lihat Bukti ↗
-                                </a>
+                                </button>
                             @else
                                 <span style="font-size:12px; color:#94a3b8;">Tidak ada bukti</span>
                             @endif
@@ -93,4 +98,26 @@
         </table>
     @endif
 </div>
+
+<!-- Modal Preview Bukti Pembayaran -->
+<div id="proofModal" onclick="closeProofModal()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div onclick="event.stopPropagation()" style="background:#fff; padding:16px; border-radius:12px; max-width:480px; width:100%; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <strong style="font-size:15px;">Bukti Transfer QRIS</strong>
+            <button type="button" onclick="closeProofModal()" style="background:none; border:none; font-size:18px; cursor:pointer; color:#64748b;">✕</button>
+        </div>
+        <img id="proofModalImg" src="" alt="Bukti Transfer" style="width:100%; max-height:70vh; object-fit:contain; border-radius:8px; border:1px solid #e2e8f0;">
+    </div>
+</div>
+
+<script>
+function openProofModal(src) {
+    document.getElementById('proofModalImg').src = src;
+    document.getElementById('proofModal').style.display = 'flex';
+}
+function closeProofModal() {
+    document.getElementById('proofModal').style.display = 'none';
+    document.getElementById('proofModalImg').src = '';
+}
+</script>
 @endsection
