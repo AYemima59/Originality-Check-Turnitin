@@ -23,11 +23,12 @@
             @endif
         @endauth
 
-        @auth
+       @auth
             @if(auth()->user()->role === 'admin')
                 <div class="nav-label nav-spaced">ADMINISTRATION</div>
                 <a class="nav-link {{ request()->routeIs('admin.sources.*') ? 'active' : '' }}" href="{{ route('admin.sources.index') }}">◈ <span>Source library</span></a>
-                <a class="nav-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}" href="{{ route('admin.transactions.index') }}">✓ <span>Verifikasi Pembayaran</span></a>
+                <a class="nav-link {{ request()->routeIs('admin.transactions.index') ? 'active' : '' }}" href="{{ route('admin.transactions.index') }}">✓ <span>Verifikasi Pembayaran</span></a>
+                <a class="nav-link {{ request()->routeIs('admin.transactions.history') ? 'active' : '' }}" href="{{ route('admin.transactions.history') }}">▤ <span>Histori Transaksi</span></a>
             @endif
         @endauth
 

@@ -9,6 +9,7 @@
         <h1>Verifikasi &amp; Audit Pembayaran QRIS</h1>
         <p>Cocokkan 3 digit kode unik pada mutasi masuk dengan bukti transfer member.</p>
     </div>
+    <a class="btn btn-secondary" href="{{ route('admin.transactions.history') }}">▤ Histori Transaksi</a>
 </div>
 
 <div class="panel table-panel">
