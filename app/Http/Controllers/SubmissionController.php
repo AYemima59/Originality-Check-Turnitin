@@ -25,6 +25,8 @@ class SubmissionController extends Controller
 
     public function store(Request $request, DocumentTextExtractor $extractor, SimilarityChecker $checker)
     {
+       $user = $request->user();
+
         $validated = $request->validate([
             'document' => ['required', 'file', 'mimes:pdf,docx', 'max:20480'],
             'title' => ['required', 'string', 'max:180'],
@@ -46,13 +48,44 @@ class SubmissionController extends Controller
             $absolutePath = Storage::disk('local')->path($tempPath);
             $text = $extractor->extract($absolutePath, $extension);
 
+            // Jika bukan admin dan token habis -> simpan dengan status 'need_confirm'
+            if ($user->role !== 'admin' && ($user->download_quota ?? 0) <= 0) {
+                $user->submissions()->create([
+                    'title' => $validated['title'],
+                    'original_filename' => $file->getClientOriginalName(),
+                    'file_type' => $extension,
+                    'status' => 'need_confirm',
+                    'similarity_score' => 0,
+                    'matched_words' => 0,
+                    'total_words' => str_word_count(strip_tags($text)),
+                    'extracted_text' => $text,
+                    'no_repository' => $isNoRepository,
+                    'report_data' => null,
+                    'completed_at' => null,
+                ]);
+
+                // Cek apakah user sudah punya transaksi QRIS yang berstatus 'pending'
+                $hasPendingTrx = \App\Models\Transaction::where('user_id', $user->id)
+                    ->where('status', 'pending')
+                    ->exists();
+
+                if ($hasPendingTrx) {
+                    return redirect()->route('billing.waiting')
+                        ->with('info', 'Dokumen disimpan (Need Confirm). Pembayaran QRIS Anda sedang menunggu persetujuan admin.');
+                }
+
+                return redirect()->route('billing.index')
+                    ->with('error', 'Token habis! Dokumen disimpan dengan status Need Confirm. Silakan bayar via QRIS untuk membuka report.');
+            }
+
+            // Jika token tersedia -> proses normal menjadi 'completed'
             $report = $checker->check($text, $validated['title'], [
                 'exclude_bibliography' => $request->boolean('exclude_bibliography', true),
                 'exclude_quotes' => $request->boolean('exclude_quotes', false),
                 'min_words' => $request->input('min_words', 6),
             ]);
 
-            $submission = $request->user()->submissions()->create([
+            $submission = $user->submissions()->create([
                 'title' => $validated['title'],
                 'original_filename' => $file->getClientOriginalName(),
                 'file_type' => $extension,
@@ -66,6 +99,10 @@ class SubmissionController extends Controller
                 'completed_at' => now(),
             ]);
 
+            if ($user->role !== 'admin') {
+                $user->decrement('download_quota');
+            }
+
             if (!$isNoRepository) {
                 ComparisonSource::create([
                     'title' => $validated['title'],
@@ -76,7 +113,8 @@ class SubmissionController extends Controller
                 ]);
             }
 
-            return redirect()->route('reports.show', $submission)->with('success', 'Pemeriksaan mendalam selesai.');
+            return redirect()->route('reports.show', $submission)
+                ->with('success', 'Pemeriksaan mendalam selesai. Sisa token: ' . $user->fresh()->download_quota);
         } catch (Throwable $e) {
             return back()->withInput()->withErrors(['document' => $e->getMessage()]);
         } finally {

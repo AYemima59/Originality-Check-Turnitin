@@ -2,11 +2,15 @@
 @section('title','New submission')
 @section('crumb','New submission')
 @section('content')
+@php
+    $userQuota = auth()->user()->role === 'admin' ? 999 : (auth()->user()->download_quota ?? 0);
+@endphp
+
 <div class="page-heading">
     <div>
         <div class="eyebrow">DOCUMENT CHECK</div>
         <h1>New submission</h1>
-        <p>Upload a document to run a deep paragraph-by-paragraph originality scan.</p>
+        <p>Upload a document to run a deep paragraph-by-paragraph originality scan. (Sisa token Anda: <strong>{{ auth()->user()->role === 'admin' ? 'Unlimited' : $userQuota . ' Token' }}</strong>)</p>
     </div>
 </div>
 
@@ -76,6 +80,21 @@
     </aside>
 </div>
 
+<!-- POP-UP TOKEN HABIS -->
+<div id="quota-empty-modal" style="display:{{ $userQuota <= 0 ? 'flex' : 'none' }};position:fixed;inset:0;background:rgba(16,43,78,0.75);backdrop-filter:blur(4px);z-index:10000;align-items:center;justify-content:center;padding:20px;">
+    <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:28px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+        <div style="width:56px;height:56px;background:#fef2f2;color:#dc2626;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 14px;">⚠️</div>
+        <h3 style="margin:0 0 8px;font-size:18px;color:#142944;">Token Kamu Sudah Habis!</h3>
+        <p style="margin:0 0 20px;font-size:13.5px;color:#64748b;line-height:1.6;">
+            Tolong top up dulu ya, sisa token kamu <strong>0</strong> sehingga tidak cukup untuk mengunggah dan mengecek dokumen selanjutnya.
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;">
+            <button type="button" onclick="document.getElementById('quota-empty-modal').style.display='none'" class="btn btn-secondary" style="flex:1;justify-content:center;">Nanti Saja</button>
+            <a href="{{ route('billing.index') }}" class="btn btn-primary" style="flex:1;justify-content:center;">Top Up Sekarang →</a>
+        </div>
+    </div>
+</div>
+
 <!-- Overlay Loading Bertahap -->
 <div id="scan-overlay" style="display:none;position:fixed;inset:0;background:rgba(16,43,78,0.82);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:20px;">
     <div style="background:#fff;border-radius:12px;max-width:420px;width:100%;padding:32px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
@@ -91,8 +110,15 @@
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 
 <script>
+const userQuota = {{ $userQuota }};
 const docInput = document.getElementById('document');
+
 docInput.addEventListener('change', e => {
+    if (userQuota <= 0) {
+        e.target.value = '';
+        document.getElementById('quota-empty-modal').style.display = 'flex';
+        return;
+    }
     const file = e.target.files[0];
     document.getElementById('file-name').textContent = file ? file.name : 'No file selected';
     if (file && !document.getElementById('title').value.trim()) {
@@ -106,13 +132,23 @@ dz.addEventListener('dragleave', () => dz.classList.remove('dragging'));
 dz.addEventListener('drop', e => {
     e.preventDefault();
     dz.classList.remove('dragging');
+    if (userQuota <= 0) {
+        document.getElementById('quota-empty-modal').style.display = 'flex';
+        return;
+    }
     if (e.dataTransfer.files.length) {
         docInput.files = e.dataTransfer.files;
         docInput.dispatchEvent(new Event('change'));
     }
 });
 
-document.getElementById('submission-form').addEventListener('submit', function() {
+document.getElementById('submission-form').addEventListener('submit', function(e) {
+    if (userQuota <= 0) {
+        e.preventDefault();
+        document.getElementById('quota-empty-modal').style.display = 'flex';
+        return;
+    }
+
     const overlay = document.getElementById('scan-overlay');
     const stepText = document.getElementById('scan-step-text');
     const bar = document.getElementById('scan-progress-bar');

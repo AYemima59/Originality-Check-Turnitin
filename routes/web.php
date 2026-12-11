@@ -8,10 +8,18 @@ use App\Http\Controllers\Admin\SourceController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Admin\TransactionController;
 
-Route::get('/', fn () => redirect()->route('dashboard'));
+// Halaman awal (Welcome) sebelum login; kalau sudah login otomatis ke dashboard
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+    return view('welcome');
+})->name('home');
+
+// Halaman Dashboard (bisa diakses tamu & member)
+Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/submissions', [SubmissionController::class, 'index'])->name('submissions.index');
     Route::get('/submissions/create', [SubmissionController::class, 'create'])->name('submissions.create');
     Route::post('/submissions', [SubmissionController::class, 'store'])->name('submissions.store');
@@ -20,6 +28,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/reports/{submission}', [ReportController::class, 'show'])->name('reports.show');
     Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
     Route::post('/billing', [BillingController::class, 'store'])->name('billing.store');
+    Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+    Route::post('/billing', [BillingController::class, 'store'])->name('billing.store');
+    Route::get('/billing/waiting', [BillingController::class, 'waiting'])->name('billing.waiting');
 
     Route::middleware('can:manage-sources')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/sources', [SourceController::class, 'index'])->name('sources.index');
@@ -31,8 +42,10 @@ Route::middleware(['auth'])->group(function () {
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('/transactions/history', [TransactionController::class, 'history'])->name('transactions.history');
     Route::patch('/transactions/{transaction}/approve', [TransactionController::class, 'approve'])->name('transactions.approve');
     Route::patch('/transactions/{transaction}/reject', [TransactionController::class, 'reject'])->name('transactions.reject');
 });
+
 
 require __DIR__.'/auth.php';
