@@ -23,11 +23,13 @@
             @endif
         @endauth
 
-        @can('manage-sources')
-            <div class="nav-label nav-spaced">ADMINISTRATION</div>
-            <a class="nav-link {{ request()->routeIs('admin.sources.*') ? 'active' : '' }}" href="{{ route('admin.sources.index') }}">◈ <span>Source library</span></a>
-            <a class="nav-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}" href="{{ route('admin.transactions.index') }}">✓ <span>Verifikasi Pembayaran</span></a>
-        @endcan
+        @auth
+            @if(auth()->user()->role === 'admin')
+                <div class="nav-label nav-spaced">ADMINISTRATION</div>
+                <a class="nav-link {{ request()->routeIs('admin.sources.*') ? 'active' : '' }}" href="{{ route('admin.sources.index') }}">◈ <span>Source library</span></a>
+                <a class="nav-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}" href="{{ route('admin.transactions.index') }}">✓ <span>Verifikasi Pembayaran</span></a>
+            @endif
+        @endauth
 
         <div class="sidebar-bottom">
             <div class="privacy-card"><span class="privacy-icon">✓</span><div><strong>No Repository</strong><small>Your submissions are not added to the source library.</small></div></div>

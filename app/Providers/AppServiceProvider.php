@@ -1,21 +1,9 @@
-<?php
+use Illuminate\Support\Facades\Gate;
+use App\Models\User;
 
-namespace App\Providers;
-
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\ServiceProvider;
-
-class AppServiceProvider extends ServiceProvider
+public function boot(): void
 {
-    public function register(): void
-    {
-        //
-    }
-
-    public function boot(): void
-    {
-        if (config('app.env') === 'production') {
-            URL::forceScheme('https');
-        }
-    }
-}
+    Gate::define('manage-sources', function (User $user) {
+        return $user->role === 'admin';
+    });
+} 
