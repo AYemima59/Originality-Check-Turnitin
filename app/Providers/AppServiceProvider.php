@@ -2,15 +2,20 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Gate;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        //
+    }
 
     public function boot(): void
     {
-        Gate::define('manage-sources', fn ($user) => $user->isAdmin());
+        if (config('app.env') === 'production') {
+            URL::forceScheme('https');
+        }
     }
 }
