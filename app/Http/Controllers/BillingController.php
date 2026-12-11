@@ -59,7 +59,10 @@ class BillingController extends Controller
             return back()->with('error', 'Nominal transfer dengan kode unik tidak valid. Silakan muat ulang halaman.');
         }
 
-        $path = $request->file('proof_image')->store('payment_proofs', 'public');
+        $file = $request->file('proof_image');
+        $mimeType = $file->getMimeType();
+        $base64Data = base64_encode(file_get_contents($file->getRealPath()));
+        $path = 'data:' . $mimeType . ';base64,' . $base64Data;
         $user = Auth::user();
 
         // Cegah spam: maksimal 1 transaksi auto_approved yang belum diaudit admin
